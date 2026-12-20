@@ -1,0 +1,5 @@
+.env
+dist/
+claude.md
+notes.md
+node_modules/
