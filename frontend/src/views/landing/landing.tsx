@@ -267,13 +267,25 @@ export default function Landing() {
       <section className="px-3 pb-3 sm:px-5 sm:pb-5">
         <div className="relative isolate overflow-hidden rounded-[2.5rem] bg-ink px-6 py-20 text-center text-paper sm:py-28">
           <IslamicPattern className="-z-10 text-white/5" />
-          <h2 className="mx-auto max-w-3xl font-heading text-4xl leading-none font-semibold text-balance uppercase sm:text-6xl">
-            There is a place for you at Iftar
-          </h2>
-          <p className="mx-auto mt-5 mb-9 max-w-md text-lg leading-relaxed text-paper/75">
-            Registration takes about three minutes, and the meals are always
-            free.
-          </p>
+          <blockquote className="mx-auto mb-9 max-w-3xl">
+            <p className="font-heading text-2xl leading-relaxed text-paper sm:text-3xl">
+              “Whoever provides food for a fasting person to break their fast
+              will have a reward like theirs, without diminishing the fasting
+              person’s reward.”
+            </p>
+            <p className="mt-4 text-sm font-semibold tracking-wide text-paper/75">
+              <cite className="not-italic">
+                <a
+                  href="https://sunnah.com/tirmidhi:807"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline underline-offset-4 hover:decoration-2"
+                >
+                  Jami` at-Tirmidhi 807
+                </a>
+              </cite>
+            </p>
+          </blockquote>
           <RegisterButton onDark />
         </div>
       </section>
