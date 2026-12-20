@@ -1,0 +1,1 @@
+Bismillah Meals helps local volunteers organise free Iftar and Suhoor meals for people living in hostels, PGs and rented rooms. Register once, choose how you’d like to receive each meal, and confirm what you need each day
