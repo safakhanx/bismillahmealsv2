@@ -1,9 +1,9 @@
 import { Router, type IRouter } from "express";
-import { authRouter } from "./auth.js";
+import authRouter from "./auth.js";
 
 
 const router: IRouter = Router();
 
-router.use(authRouter);
+router.use("/auth", authRouter);
 
 export default router;

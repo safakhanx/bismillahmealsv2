@@ -1,5 +1,5 @@
 import "dotenv/config";
-import express, { type Express, type Request, type Response } from "express";
+import express, { type Express } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import router from "./routes/index.js";
@@ -16,5 +16,10 @@ app.use(
 app.use(cookieParser());
 app.use(express.urlencoded({ extended: true }));
 app.use("/api", router);
+
+
+router.get("/health-check", (req, res)=>{
+    res.send("all good here!");
+})
 
 export default app;

@@ -1,5 +1,4 @@
-import express from "express";
-import type { Router } from "express";
+import { Router } from "express";
 import {
   login,
   logout,
@@ -9,12 +8,14 @@ import {
 } from "../controller/authController.js";
 import { requireAuth } from "../middleware/auth.js";
 
-export const authRouter: Router = express.Router();
+const router: Router = Router();
 
 
-authRouter.post("/auth/login",login);
-authRouter.post("/auth/logout", logout);
-authRouter.get("/auth/me", requireAuth, myProfile);
-authRouter.post("/auth/register-beneficiary", registerBeneficiary);
-authRouter.post("/auth/register-organizer", registerOrganizer);
+router.post("/login",login);
+router.post("/logout", logout);
+router.get("/me", requireAuth, myProfile);
+router.post("/register-beneficiary", registerBeneficiary);
+router.post("/register-organizer", registerOrganizer);
+
+export default router;
 
