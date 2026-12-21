@@ -337,7 +337,9 @@ export default function BeneficiaryRegistration() {
   return (
     <div className="relative isolate min-h-screen overflow-hidden bg-[#faf8fc] font-sans text-ink">
       <IslamicPattern className="-z-20 mask-[linear-gradient(to_bottom,transparent_60px,black_420px)] text-[#e7e2ec]" />
-      <ArchBackdrop className="top-24 bottom-0 left-1/2 -z-10 w-[max(96vw,32rem)] -translate-x-1/2 text-lavender sm:top-10 sm:w-[46rem]" />
+      {/* <ArchBackdrop className="top-24 bottom-0 left-1/2 -z-10 w-[max(96vw,32rem)] -translate-x-1/2 text-lavender sm:top-10 sm:w-[46rem]" /> */}
+      <ArchBackdrop className="top-24 bottom-0 left-1/2 -z-10 w-[max(130vw,34rem)] -translate-x-1/2 text-lavender sm:top-14 sm:w-[min(94vw,60rem)] sm:opacity-100" />
+
       <div className="bg-grain pointer-events-none absolute inset-0 -z-10" />
 
       <header className="flex items-center justify-between gap-4 px-5 py-6 sm:px-10">
@@ -346,15 +348,16 @@ export default function BeneficiaryRegistration() {
           to="/login"
           className="whitespace-nowrap font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
         >
-          Already registered? Log in
+          <span className="hidden sm:inline">Already registered? </span>
+          Log in
         </Link>
       </header>
 
-      <main className="mx-auto w-full max-w-2xl px-5 pt-10 pb-16 sm:px-8 sm:pt-14">
+      <main className="mx-auto w-full max-w-3xl px-5 pt-24 pb-20 sm:px-8 sm:pt-28">
         <div className="text-center">
-          <p className="font-semibold tracking-wide text-brand">
+          {/* <p className="font-semibold tracking-wide text-brand">
             A MEAL, A COMMUNITY
-          </p>
+          </p> */}
           <h1 className="mt-3 font-heading text-4xl leading-none font-semibold uppercase sm:text-5xl">
             Register for meals
           </h1>
@@ -367,31 +370,52 @@ export default function BeneficiaryRegistration() {
         {!submitted && (
           <ol
             aria-label="Registration progress"
-            className="mt-10 grid grid-cols-4 gap-2"
+            className="mt-10 grid grid-cols-4"
           >
-            {registrationSteps.map((name, index) => (
-              <li key={name} aria-current={index === step ? "step" : undefined}>
-                <div
-                  className={`h-1.5 rounded-full ${
-                    index <= step ? "bg-brand" : "bg-ink/15"
-                  }`}
-                />
-                <span
-                  className={`mt-2 block text-xs font-medium sm:text-sm ${
-                    index === step ? "text-ink" : "text-ink-soft"
-                  }`}
+            {registrationSteps.map((name, index) => {
+              const isActive = index === step;
+              const isComplete = index < step;
+
+              return (
+                <li
+                  key={name}
+                  aria-current={isActive ? "step" : undefined}
+                  className="relative flex min-w-0 flex-col items-center"
                 >
-                  {index + 1}. {name}
-                </span>
-              </li>
-            ))}
+                  {index < registrationSteps.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute top-[18px] right-[-50%] left-1/2 z-0 h-px sm:top-[22px] ${
+                        isComplete ? "bg-brand" : "bg-[#c8bfaf]"
+                      }`}
+                    />
+                  )}
+                  <span
+                    className={`relative z-10 flex size-9 items-center justify-center rounded-full border text-sm font-semibold transition-colors sm:size-11 sm:text-base ${
+                      isActive || isComplete
+                        ? "border-brand bg-brand text-white"
+                        : "border-[#ded6c8] bg-[#faf8fc] text-ink-soft"
+                    }`}
+                  >
+                    {index + 1}
+                  </span>
+                  <span
+                    className={`mt-3 px-1 text-center text-xs leading-tight font-medium sm:text-sm ${
+                      isActive ? "text-brand" : "text-ink-soft"
+                    }`}
+                  >
+                    {name}
+                  </span>
+                </li>
+              );
+            })}
           </ol>
         )}
 
         <form
           noValidate
           onSubmit={next}
-          className="mt-6 rounded-[2rem] border border-ink/10 bg-white/95 p-4 shadow-xl shadow-ink/5 sm:p-6"
+          className="mt-10 rounded-[2rem] border border-ink/10 bg-white/95 p-5 shadow-xl shadow-ink/5 sm:p-9"
         >
           {submitted ? (
             <div className="py-8 text-center" role="status">

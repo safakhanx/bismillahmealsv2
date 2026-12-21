@@ -136,7 +136,7 @@ export default function Landing() {
       {/* Hero */}
       <section className="relative isolate overflow-hidden bg-[#faf8fc]">
         <IslamicPattern className="-z-20 mask-[linear-gradient(to_bottom,transparent_60px,black_420px)] text-[#e7e2ec]" />
-        <ArchBackdrop className="top-24 bottom-0 left-1/2 -z-10 w-[max(96vw,32rem)] -translate-x-1/2 text-lavender sm:top-16 sm:w-[min(94vw,80rem)]" />
+        <ArchBackdrop className="top-24 bottom-0 left-1/2 -z-10 w-[min(90vw,38rem)] -translate-x-1/2 text-lavender sm:top-16 sm:w-[min(82vw,68rem)]" />
         <div className="bg-grain pointer-events-none absolute inset-0 -z-10" />
 
         <header className="flex items-center justify-between gap-6 px-5 py-6 sm:px-10">
@@ -161,8 +161,8 @@ export default function Landing() {
           <p className="text-lg font-medium text-ink-soft">
             Free Iftar and Suhoor, away from home
           </p>
-          <h1 className="mt-5 font-heading text-[clamp(2.75rem,5.5vw,4.75rem)] leading-[0.95] font-semibold text-balance uppercase">
-            Bringing communities together, one meal at a time.
+          <h1 className="mt-5 font-heading text-[clamp(2.5rem,5vw,4.25rem)] leading-[0.95] font-semibold text-balance uppercase">
+        A place at the table<br /> this Ramadan
           </h1>
           <p className="mt-7 max-w-xl text-lg leading-relaxed text-pretty sm:text-xl">
             Local volunteers organise free meals for people living in hostels,
@@ -200,7 +200,7 @@ export default function Landing() {
                 key={title}
                 className="border-ink/12 py-8 not-first:border-t md:px-8 md:py-0 md:not-first:border-t-0 md:not-first:border-l"
               >
-                <StarBadge className={`size-24 ${starClass}`}>
+                <StarBadge className={`size-20 ${starClass}`}>
                   <span className="font-heading text-4xl font-semibold">
                     {index + 1}
                   </span>
@@ -227,7 +227,7 @@ export default function Landing() {
                 key={title}
                 className={`rounded-3xl p-7 pb-10 transition duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-ink/10 motion-reduce:transform-none ${cardClass}`}
               >
-                <StarBadge className="size-22 text-paper">
+                <StarBadge className="size-20 text-paper">
                   <Icon aria-hidden="true" className="size-8" strokeWidth={1.75} />
                 </StarBadge>
                 <h3 className="mt-10 font-heading text-2xl leading-none font-semibold uppercase">
@@ -269,7 +269,7 @@ export default function Landing() {
           <IslamicPattern className="-z-10 text-white/5" />
           <blockquote className="mx-auto mb-9 max-w-3xl">
             <p className="font-heading text-2xl leading-relaxed text-paper sm:text-3xl">
-              “Whoever provides food for a fasting person to break their fast
+              The Messenger of Allah ﷺ said: “Whoever provides food for a fasting person to break their fast
               will have a reward like theirs, without diminishing the fasting
               person’s reward.”
             </p>

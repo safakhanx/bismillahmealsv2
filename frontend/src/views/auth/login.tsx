@@ -5,20 +5,28 @@ import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { z } from "zod";
 
-const signInSchema = z.object({
-  phone: z
+const beneficiarySignInSchema = z.object({
+  identifier: z
     .string()
     .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number"),
   password: z.string().min(1, "Password is required"),
 });
 
+const organizerSignInSchema = z.object({
+  identifier: z.string().trim().email("Enter a valid email address"),
+  password: z.string().min(1, "Password is required"),
+});
+
+type LoginRole = "beneficiary" | "organizer";
+
 const inputBase =
   "w-full rounded-2xl border bg-white px-5 py-3.5 text-ink placeholder:text-ink-soft/80 outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/15";
 
 export default function Login() {
-  const [formData, setFormData] = useState({ phone: "", password: "" });
+  const [role, setRole] = useState<LoginRole>("beneficiary");
+  const [formData, setFormData] = useState({ identifier: "", password: "" });
   const [errors, setErrors] = useState<{
-    phone?: string;
+    identifier?: string;
     password?: string;
     submit?: string;
   }>({});
@@ -28,11 +36,15 @@ export default function Login() {
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.currentTarget;
     setFormData((current) =>
-      name === "phone"
-        ? { ...current, phone: value }
+      name === "identifier"
+        ? { ...current, identifier: value }
         : { ...current, password: value },
     );
-    setErrors((current) => ({ ...current, [name]: undefined, submit: undefined }));
+    setErrors((current) => ({
+      ...current,
+      [name]: undefined,
+      submit: undefined,
+    }));
     setSuccessMessage("");
   };
 
@@ -41,11 +53,16 @@ export default function Login() {
     setErrors({});
     setSuccessMessage("");
 
-    const parsed = signInSchema.safeParse(formData);
+    const schema =
+      role === "beneficiary"
+        ? beneficiarySignInSchema
+        : organizerSignInSchema;
+    const parsed = schema.safeParse(formData);
     if (!parsed.success) {
       setErrors({
-        phone: parsed.error.issues.find((issue) => issue.path[0] === "phone")
-          ?.message,
+        identifier: parsed.error.issues.find(
+          (issue) => issue.path[0] === "identifier",
+        )?.message,
         password: parsed.error.issues.find(
           (issue) => issue.path[0] === "password",
         )?.message,
@@ -60,8 +77,8 @@ export default function Login() {
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          role: "beneficiary",
-          identifier: parsed.data.phone,
+          role,
+          identifier: parsed.data.identifier,
           password: parsed.data.password,
         }),
       });
@@ -90,41 +107,94 @@ export default function Login() {
       <ArchBackdrop className="top-24 bottom-0 left-1/2 -z-10 w-[max(96vw,32rem)] -translate-x-1/2 text-lavender sm:top-10 sm:w-[46rem]" />
       <div className="bg-grain pointer-events-none absolute inset-0 -z-10" />
 
-      <header className="px-5 py-6 sm:absolute sm:px-10">
-        <Logo />
+      <header className="flex items-center justify-between gap-3 px-5 py-6 sm:absolute sm:w-full sm:px-10">
+        <Logo compact />
+        {role === "beneficiary" && (
+          <Link
+            to="/register-beneficiary"
+            className="text-right text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink sm:text-base"
+          >
+            New here? Register for meals
+          </Link>
+        )}
+        {role === "organizer" && (
+          <Link
+            to="/register-organizer"
+            className="text-right text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink sm:text-base"
+          >
+            Register to organize an initiative
+          </Link>
+        )}
       </header>
 
       <main className="mx-auto w-full max-w-sm px-5 pt-32 pb-16 sm:px-0 sm:pt-48">
         <h1 className="text-center font-heading text-5xl leading-none font-semibold uppercase">
-          Welcome back
+          Welcome Back
         </h1>
         <p className="mt-3 text-center text-lg text-ink-soft">
-          Log in to confirm today’s meals.
+          {role === "beneficiary"
+            ? "Log in to confirm today’s meals."
+            : "Sign in to manage your local meal program."}
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-5">
+        <div
+          role="group"
+          aria-label="Choose account type"
+          className="mt-8 grid grid-cols-2 rounded-full bg-lavender-mist p-1"
+        >
+          {(["beneficiary", "organizer"] as const).map((loginRole) => (
+            <button
+              key={loginRole}
+              type="button"
+              aria-pressed={role === loginRole}
+              onClick={() => {
+                setRole(loginRole);
+                setFormData({ identifier: "", password: "" });
+                setErrors({});
+                setSuccessMessage("");
+              }}
+              className={`rounded-full px-4 py-2.5 text-sm font-semibold capitalize transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                role === loginRole 
+                  ? "bg-brand text-white"
+                  : "text-ink-soft hover:text-ink"
+              }`}
+            >
+              {loginRole === "beneficiary" ? "I recieve meals" : "Organizer"}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5">
           <div className="flex flex-col gap-2">
-            <label htmlFor="phone" className="font-semibold">
-              Mobile number
+            <label htmlFor="identifier" className="font-semibold">
+              {role === "beneficiary" ? "Mobile number" : "Email address"}
             </label>
             <input
-              id="phone"
-              name="phone"
-              type="tel"
-              autoComplete="tel-national"
-              value={formData.phone}
+              id="identifier"
+              name="identifier"
+              type={role === "beneficiary" ? "tel" : "email"}
+              autoComplete={
+                role === "beneficiary" ? "tel-national" : "email"
+              }
+              value={formData.identifier}
               onChange={handleChange}
               required
-              placeholder="10-digit mobile number"
-              aria-invalid={Boolean(errors.phone)}
-              aria-describedby={errors.phone ? "phone-error" : undefined}
+              placeholder={
+                role === "beneficiary"
+                  ? "10-digit mobile number"
+                  : "you@example.com"
+              }
+              aria-invalid={Boolean(errors.identifier)}
+              aria-describedby={
+                errors.identifier ? "identifier-error" : undefined
+              }
               className={`${inputBase} ${
-                errors.phone ? "border-red-700" : "border-ink/20"
+                errors.identifier ? "border-red-700" : "border-ink/20"
               }`}
             />
-            {errors.phone && (
-              <p id="phone-error" className="font-medium text-red-800">
-                {errors.phone}
+            {errors.identifier && (
+              <p id="identifier-error" className="font-medium text-red-800">
+                {errors.identifier}
               </p>
             )}
           </div>
@@ -180,15 +250,6 @@ export default function Login() {
           </button>
         </form>
 
-        <p className="mt-7 text-center text-ink-soft">
-          New to Bismillah Meals?{" "}
-          <Link
-            to="/register-beneficiary"
-            className="font-semibold text-ink underline underline-offset-4 hover:decoration-2"
-          >
-            Register for meals
-          </Link>
-        </p>
       </main>
     </div>
   );
