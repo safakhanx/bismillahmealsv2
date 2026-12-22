@@ -6,7 +6,8 @@ import {
 } from "react-router-dom";
 import Login from "./views/auth/login";
 import Landing from "./views/landing/landing";
-import BeneficiaryRegistration from "./views/auth/register";
+import BeneficiaryRegistration from "./views/auth/register-beneficiary";
+import OrganizerRegistration from "./views/auth/register-organizer";
 
 function App() {
   return (
@@ -17,6 +18,10 @@ function App() {
         <Route
           path="/register-beneficiary"
           element={<BeneficiaryRegistration />}
+        />
+        <Route
+          path="/register-organizer"
+          element={<OrganizerRegistration />}
         />
       </Routes>
     </Router>

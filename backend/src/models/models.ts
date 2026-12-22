@@ -68,6 +68,16 @@ export interface IBeneficiary extends Document {
   createdAt: Date;
   updatedAt: Date;
   deliveryAreaId?: mongoose.Types.ObjectId;
+  // Temporary: areas live in data/deliveryAreas.ts until they're in the database.
+  deliveryAreaName: string | null;
+  addressDetails: string;
+  placeId: string | null;
+  formattedAddress: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  areaChoser: string;
+  needsReview: boolean;
+  reviewReason: string | null;
 }
 
 const beneficiarySchema = new Schema<IBeneficiary>(
@@ -108,7 +118,30 @@ const beneficiarySchema = new Schema<IBeneficiary>(
       ref: "DeliveryArea",
       index: true,
     },
+    deliveryAreaName: { type: String, default: null, index: true },
+    // Flat / room number, floor, landmark, typed by the beneficiary.
+    addressDetails: { type: String, default: "", trim: true },
+    // The Ola Maps place the beneficiary picked from the suggestions.
+    placeId: { type: String, default: null },
+    // Ola's version of the address, used to check the location.
+    formattedAddress: { type: String, default: null },
+    // null means the location couldn't be found.
+    latitude: { type: Number, default: null },
+    longitude: { type: Number, default: null },
+    areaChoser: {
+      type: String,
+      enum: ["App", "Organizer"],
+      default: "App",
+    },
+    needsReview: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    reviewReason: { type: String, default: null },
   },
+    
+  
   { timestamps: true },
 );
 
@@ -221,6 +254,8 @@ export interface IDeliveryArea extends Document {
   name: string;
   buildingsCount: number;
   sortOrder: number;
+  latitude: number;
+  longitude: number;
 }
 
 const deliveryAreaSchema = new Schema<IDeliveryArea>(
@@ -229,6 +264,8 @@ const deliveryAreaSchema = new Schema<IDeliveryArea>(
     name: { type: String, required: true, unique: true, trim: true },
     buildingsCount: { type: Number, required: true, min: 0 },
     sortOrder: { type: Number, default: 0 },
+    latitude: { type: Number, default: 0 },
+    longitude: { type: Number, default: 0 },
   },
   { timestamps: true },
 );

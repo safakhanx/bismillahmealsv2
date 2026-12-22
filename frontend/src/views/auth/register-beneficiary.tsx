@@ -4,9 +4,13 @@ import { z, type ZodError } from "zod";
 import { ArchBackdrop } from "@/components/ArchBackdrop";
 import { IslamicPattern } from "@/components/IslamicPattern";
 import { Logo } from "@/components/Logo";
+import { AddressSearch } from "@/components/AddressSearch";
 
 const registrationFieldsSchema = z.object({
-  name: z.string().trim().min(2, "Enter your full name (at least 2 characters)."),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Enter your full name (at least 2 characters)."),
   email: z
     .string()
     .trim()
@@ -21,16 +25,22 @@ const registrationFieldsSchema = z.object({
     .string()
     .min(1, "Select your gender.")
     .pipe(z.enum(["Male", "Female"])),
-  accommodation: z
-    .string()
-    .min(1, "Choose your accommodation type.")
-    .pipe(z.enum(["Hostel", "PG", "Flat / room"])),
   stayName: z.string().trim().max(160, "Keep this to 160 characters or fewer."),
-  locality: z.string().trim().min(2, "Choose your locality."),
+  // locality: z.string().trim().min(2, "Choose your locality."),
+  addressDetails: z
+    .string()
+    .trim()
+    .min(2, "Enter your flat or room number, floor, or a landmark.")
+    .max(200, "Keep these details under 200 characters."),
   address: z
     .string()
     .trim()
-    .min(10, "Enter your full address including room/building and landmark."),
+    .min(10, "Enter your building, street and area.")
+    .max(300, "Keep the address under 300 characters."),
+  // "" until they pick a suggestion.
+  placeId: z.string(),
+  // Ticked when their address isn't in the suggestions. Not sent to the server.
+  addressNotListed: z.boolean(),
   meals: z
     .array(z.enum(["iftar", "suhoor"]))
     .min(1, "Choose Iftar, Suhoor, or both."),
@@ -42,6 +52,17 @@ const registrationFieldsSchema = z.object({
     .refine((accepted) => accepted, "Please confirm daily meal updates."),
 });
 
+// They must either pick a suggestion or say their address isn't listed.
+const hasPickedOrTypedAddress = (data: {
+  placeId: string;
+  addressNotListed: boolean;
+}) => data.addressNotListed || data.placeId !== "";
+const pickAddressError = {
+  path: ["address"],
+  error:
+    "Pick your address from the suggestions, or tick “I can’t find my address”.",
+};
+
 const personalDetailsSchema = registrationFieldsSchema.pick({
   name: true,
   email: true,
@@ -50,12 +71,15 @@ const personalDetailsSchema = registrationFieldsSchema.pick({
   gender: true,
 });
 
-const accommodationSchema = registrationFieldsSchema.pick({
-  accommodation: true,
-  stayName: true,
-  locality: true,
-  address: true,
-});
+const accommodationSchema = registrationFieldsSchema
+  .pick({
+    stayName: true,
+    address: true,
+    addressDetails: true,
+    placeId: true,
+    addressNotListed: true,
+  })
+  .refine(hasPickedOrTypedAddress, pickAddressError);
 
 const mealPreferencesSchema = registrationFieldsSchema.pick({
   meals: true,
@@ -66,7 +90,10 @@ const mealPreferencesSchema = registrationFieldsSchema.pick({
 
 const consentSchema = registrationFieldsSchema.pick({ consent: true });
 
-const registrationSchema = registrationFieldsSchema;
+const registrationSchema = registrationFieldsSchema.refine(
+  hasPickedOrTypedAddress,
+  pickAddressError,
+);
 const apiErrorSchema = z.object({ error: z.string().optional() }).passthrough();
 
 type Registration = Omit<
@@ -84,7 +111,8 @@ type TextFieldKey =
   | "phone"
   | "password"
   | "stayName"
-  | "address";
+  | "address"
+  | "addressDetails";
 type Meal = Registration["meals"][number];
 type MealMethod = Registration["iftarMethod"];
 
@@ -96,8 +124,11 @@ const initialRegistration: Registration = {
   gender: "",
   accommodation: "",
   stayName: "",
-  locality: "Koramangala",
+ // locality: "Koramangala",
   address: "",
+  addressDetails: "",
+  placeId: "",
+  addressNotListed: false,
   meals: ["iftar", "suhoor"],
   iftarMethod: "doorstep",
   suhoorMethod: "collection",
@@ -265,6 +296,8 @@ export default function BeneficiaryRegistration() {
       return;
     }
 
+    const { addressNotListed, ...fields } = parsed.data;
+
     setSubmitting(true);
     try {
       const response = await fetch(
@@ -273,7 +306,12 @@ export default function BeneficiaryRegistration() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify(parsed.data),
+          body: JSON.stringify({
+            ...fields,
+            // Only send a place ID for a picked suggestion.
+            placeId:
+              addressNotListed || !fields.placeId ? undefined : fields.placeId,
+          }),
         },
       );
       const responseBody: unknown = await response.json();
@@ -326,10 +364,8 @@ export default function BeneficiaryRegistration() {
 
   const mealSummary = form.meals
     .map((meal) => {
-      const method =
-        meal === "iftar" ? form.iftarMethod : form.suhoorMethod;
-      const collection =
-        method === "collection" ? ` · ${form.collection}` : "";
+      const method = meal === "iftar" ? form.iftarMethod : form.suhoorMethod;
+      const collection = method === "collection" ? ` · ${form.collection}` : "";
       return `${mealOptions.find((option) => option.value === meal)?.label}: ${getMethodLabel(method)}${collection}`;
     })
     .join("\n");
@@ -426,7 +462,7 @@ export default function BeneficiaryRegistration() {
                 Registration submitted
               </h2>
               <p className="mx-auto mt-3 max-w-lg text-lg leading-relaxed text-ink-soft">
-                JazakAllah khair, {form.name}. The {form.locality} team will
+                JazakAllah khair, {form.name}. The team will
                 review your details. You’ll get an SMS once you’re approved.
               </p>
               <Link
@@ -535,7 +571,7 @@ export default function BeneficiaryRegistration() {
                     )}
                   </fieldset>
 
-                  <div className="mt-6 grid gap-5 sm:grid-cols-2">
+                  {/* <div className="mt-6 grid gap-5 sm:grid-cols-2">
                     {field("Accommodation name (optional)", "stayName", {
                       placeholder: "e.g. Sunrise PG",
                     })}
@@ -563,40 +599,33 @@ export default function BeneficiaryRegistration() {
                         </span>
                       )}
                     </label>
-                  </div>
+                  </div> */}
 
-                  <label
-                    htmlFor="address"
-                    className="mt-5 flex flex-col gap-2 font-semibold"
-                  >
-                    Full address
-                    <textarea
+                  <div className="mt-5 grid gap-5">
+                    <AddressSearch
                       id="address"
-                      name="address"
+                      label="Address"
                       value={form.address}
-                      onChange={(event) =>
-                        setField("address", event.currentTarget.value)
+                      placeId={form.placeId}
+                      notListed={form.addressNotListed}
+                      error={errors.address}
+                      onChange={(address, placeId) => {
+                        setField("address", address);
+                        setField("placeId", placeId);
+                      }}
+                      onNotListedChange={(notListed) =>
+                        setField("addressNotListed", notListed)
                       }
-                      placeholder="Building, street, room number, and a nearby landmark"
-                      aria-invalid={Boolean(errors.address)}
-                      aria-describedby={
-                        errors.address ? "address-error" : undefined
-                      }
-                      rows={4}
-                      className={`w-full resize-y rounded-2xl border bg-white px-5 py-3.5 font-normal text-ink placeholder:text-ink-soft/80 outline-none focus:border-ink focus:ring-2 focus:ring-ink/15 ${
-                        errors.address ? "border-red-700" : "border-ink/20"
-                      }`}
                     />
-                    {errors.address && (
-                      <span
-                        id="address-error"
-                        className="font-medium text-red-800"
-                        role="alert"
-                      >
-                        {errors.address}
-                      </span>
+                    {field(
+                      "Flat / room number, floor, landmark",
+                      "addressDetails",
+                      {
+                        placeholder:
+                          "e.g. Room 204, 2nd floor, near the bakery",
+                      },
                     )}
-                  </label>
+                  </div>
                 </section>
               )}
 
@@ -705,9 +734,7 @@ export default function BeneficiaryRegistration() {
                         }
                         aria-invalid={Boolean(errors.collection)}
                         className={`w-full rounded-2xl border bg-white px-5 py-3.5 font-normal text-ink outline-none focus:border-ink focus:ring-2 focus:ring-ink/15 ${
-                          errors.collection
-                            ? "border-red-700"
-                            : "border-ink/20"
+                          errors.collection ? "border-red-700" : "border-ink/20"
                         }`}
                       >
                         {collectionPoints.map((point) => (
@@ -750,7 +777,7 @@ export default function BeneficiaryRegistration() {
                     />
                     <ReviewRow
                       title="Where you stay"
-                      body={`${form.accommodation}${form.stayName ? ` · ${form.stayName}` : ""} · ${form.locality}\n${form.address}`}
+                      body={`${form.stayName}\n${form.addressDetails}\n${form.address}`}
                       onEdit={() => {
                         setErrors({});
                         setStep(1);
@@ -766,24 +793,6 @@ export default function BeneficiaryRegistration() {
                     />
                   </div>
 
-                  <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl bg-mint/50 p-4">
-                    <input
-                      type="checkbox"
-                      checked={form.consent}
-                      onChange={(event) =>
-                        setField("consent", event.currentTarget.checked)
-                      }
-                      aria-invalid={Boolean(errors.consent)}
-                      aria-describedby={
-                        errors.consent ? "consent-error" : undefined
-                      }
-                      className="mt-1 size-4 accent-brand"
-                    />
-                    <span>
-                      I’ll confirm my meals each day so the team cooks the right
-                      amount.
-                    </span>
-                  </label>
                   {errors.consent && (
                     <p
                       id="consent-error"

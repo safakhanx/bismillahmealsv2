@@ -8,6 +8,7 @@ import {
 } from "../utils/seed.js";
 import type { Request, Response, NextFunction } from "express";
 import { setSessionCookie } from "../services/authService.js";
+import { resolveBeneficiaryLocation } from "../services/beneficiaryLocationService.js";
 import { SessionUser } from "../utils/jwt.js";
 
 /**
@@ -128,10 +129,19 @@ const registrationSchema = z.object({
   accommodation: z.enum(["Hostel", "PG", "Flat / room"]),
   stayName: z.string().trim().max(160).optional().default(""),
   locality: z.string().trim().min(2),
+  // The suggestion they picked, or the address they typed if they couldn't find it.
   address: z
     .string()
     .trim()
-    .min(10, "Enter your full address including room/building and landmark."),
+    .min(10, "Enter your building, street and area.")
+    .max(300, "Keep the address under 300 characters."),
+  addressDetails: z
+    .string()
+    .trim()
+    .min(2, "Enter your flat or room number, floor, or a landmark.")
+    .max(200, "Keep these details under 200 characters."),
+  // Sent only when they picked a suggestion.
+  placeId: z.string().trim().max(200).optional(),
   meals: z
     .array(z.enum(["iftar", "suhoor"]))
     .min(1, "Select at least one meal."),
@@ -179,6 +189,11 @@ export const registerBeneficiary = async (req: Request, res: Response) => {
       return;
     }
 
+    const location = await resolveBeneficiaryLocation({
+      placeId: input.placeId,
+      address: input.address,
+    });
+
     const passwordHash = await bcrypt.hash(input.password, 10);
     const phoneFormatted = formatIndianPhone(phoneNormalized);
     const stayDisplay = input.stayName
@@ -203,6 +218,15 @@ export const registerBeneficiary = async (req: Request, res: Response) => {
       stay: stayDisplay,
       locality: input.locality,
       address: input.address,
+      addressDetails: input.addressDetails,
+      placeId: location.placeId,
+      formattedAddress: location.formattedAddress,
+      latitude: location.latitude,
+      longitude: location.longitude,
+      deliveryAreaName: location.deliveryAreaName,
+      areaChoser: "App",
+      needsReview: location.needsReview,
+      reviewReason: location.reviewReason,
       meals: input.meals,
       iftarMethod: input.iftarMethod,
       suhoorMethod: input.suhoorMethod,
@@ -266,7 +290,6 @@ const organizerRegistrationSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters."),
   locality: z.string().trim().min(2, "Locality is required."),
   title: z.string().trim().optional(),
-  inviteCode: z.string().trim().min(9, "Invite is atleast 9 characters.")
 });
 
 export const registerOrganizer = async (req: Request, res: Response) => {
@@ -281,12 +304,6 @@ export const registerOrganizer = async (req: Request, res: Response) => {
     }
 
     const input = parsed.data;
-
-     if(input.inviteCode !== process.env.ORGANIZER_INVITE_CODE){
-      res.status(403).json({error: "Forbidden"});
-      return;
-    }
-
     const email = input.email.toLowerCase();
     const phone = input.phone ? normalizeIndianPhone(input.phone) : undefined;
     const existing = await UserModel.findOne({
